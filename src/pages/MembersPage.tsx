@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { fetchBatches, formatDateTime, type BatchOption } from '@/services/applicants'
+import { Pagination } from '@/components/ui/Pagination'
+import { errorMessage } from '@/lib/errors'
+
+interface Member {
+  id: string; member_code: string; registration_number: string; nama_roblox: string; pangkat: string
+  umur: number; divisi: string; batch_id: string; tanggal_diterima: string; status_anggota: string
+}
+
+export function MembersPage() {
+  const [members, setMembers] = useState<Member[]>([])
+  const [batches, setBatches] = useState<BatchOption[]>([])
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    Promise.all([supabase.from('members').select('*').order('tanggal_diterima', { ascending: false }), fetchBatches()])
+      .then(([m, b]) => {
+        if (m.error) throw new Error(m.error.message)
+        setMembers(m.data as Member[])
+        setBatches(b)
+      })
+      .catch((e) => setError(errorMessage(e)))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const setStatus = async (id: string, status_anggota: string) => {
+    const { error } = await supabase.from('members').update({ status_anggota }).eq('id', id)
+    if (error) return setError(error.message)
+    setError('')
+    setMembers((list) => list.map((m) => (m.id === id ? { ...m, status_anggota } : m)))
+  }
+
+  const found = members.filter((m) => `${m.member_code} ${m.registration_number} ${m.nama_roblox} ${m.divisi}`.toLowerCase().includes(q.toLowerCase()))
+
+  return (
+    <div className="space-y-4">
+      <h1 className="font-display text-2xl font-bold">Database Anggota</h1>
+      {error && <p className="text-merah">{error}</p>}
+      <input className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" placeholder="Cari anggota" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
+      <div className="overflow-x-auto rounded-xl border border-neutral-200">
+        <table className="w-full whitespace-nowrap text-left text-sm">
+          <thead className="bg-hitam text-emas">
+            <tr>{['ID Anggota', 'No. Registrasi', 'Nama Roblox', 'Pangkat', 'Umur', 'Divisi', 'Gelombang', 'Diterima', 'Status'].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {found.slice(page * 15, (page + 1) * 15).map((m) => (
+              <tr key={m.id} className="border-t border-neutral-100">
+                {[m.member_code, m.registration_number, m.nama_roblox, m.pangkat, m.umur, m.divisi, batches.find((b) => b.id === m.batch_id)?.name ?? '-', formatDateTime(m.tanggal_diterima)].map((v, i) => <td key={i} className="px-4 py-3">{v}</td>)}
+                <td className="px-4 py-3">
+                  <select value={m.status_anggota} onChange={(e) => setStatus(m.id, e.target.value)} className="rounded border border-neutral-300 p-1">
+                    {['AKTIF', 'NONAKTIF', 'CUTI'].map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!found.length && <p className="p-6 text-center text-neutral-500">{loading ? 'Memuat...' : 'Belum ada anggota.'}</p>}
+      </div>
+      <Pagination page={page} pageCount={Math.ceil(found.length / 15)} onChange={setPage} />
+    </div>
+  )
+}
