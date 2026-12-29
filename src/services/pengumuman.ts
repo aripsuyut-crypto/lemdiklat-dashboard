@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 
-export type AnnouncementType = 'PHASE_1' | 'PHASE_2' | 'HASIL_AKHIR'
+export type AnnouncementType = 'PHASE_1' | 'PHASE_2' | 'HASIL_AKHIR' | 'ANGGOTA'
 
 export interface AnnouncementItem {
   no_registrasi: string
@@ -23,6 +23,7 @@ export const ANNOUNCEMENT_LABEL: Record<AnnouncementType, string> = {
   PHASE_1: 'Hasil PHASE 1',
   PHASE_2: 'Hasil PHASE 2',
   HASIL_AKHIR: 'Hasil Seleksi Akhir',
+  ANGGOTA: 'Database Anggota',
 }
 
 const COLUMNS = 'id, jenis, judul, batch_id, items, jumlah, is_published, published_at'
@@ -49,6 +50,15 @@ export async function fetchAllAnnouncements(): Promise<Announcement[]> {
 }
 
 export async function publishAnnouncement(jenis: AnnouncementType, batchId: string | null, judul: string) {
+  if (jenis === 'ANGGOTA') {
+    const { data, error } = await supabase.rpc('publish_member_announcement', {
+      p_judul: judul,
+      p_batch_id: batchId,
+    })
+    if (error) throw new Error(error.message)
+    return data as { id: string; jumlah: number }
+  }
+
   const { data, error } = await supabase.rpc('publish_announcement', {
     p_jenis: jenis,
     p_batch_id: batchId,

@@ -19,6 +19,7 @@ const STYLE: Record<AnnouncementType, { bar: string; pill: string; icon: typeof 
   PHASE_1: { bar: 'bg-emas', pill: 'bg-emas/20 text-amber-800', icon: ClipboardList },
   PHASE_2: { bar: 'bg-merah', pill: 'bg-merah/10 text-merah', icon: Users },
   HASIL_AKHIR: { bar: 'bg-hitam', pill: 'bg-hitam text-emas', icon: Award },
+  ANGGOTA: { bar: 'bg-emerald-600', pill: 'bg-emerald-50 text-emerald-700', icon: ShieldCheck },
 }
 
 type Filter = 'SEMUA' | AnnouncementType
@@ -114,6 +115,7 @@ export function PengumumanPage() {
               ['PHASE_1', 'PHASE 1'],
               ['PHASE_2', 'PHASE 2'],
               ['HASIL_AKHIR', 'Hasil Akhir'],
+              ['ANGGOTA', 'Anggota'],
             ] as [Filter, string][]).map(([key, label]) => (
               <button
                 key={key}

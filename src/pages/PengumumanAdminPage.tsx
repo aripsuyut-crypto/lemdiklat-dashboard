@@ -1,6 +1,7 @@
+import { ChannelSelect } from '@/components/ui/ChannelSelect'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertTriangle, Award, CheckCircle2, ClipboardList, Eye, EyeOff, Megaphone, RotateCcw, Send, Users, X } from 'lucide-react'
+import { AlertTriangle, Award, CheckCircle2, ClipboardList, Eye, EyeOff, Megaphone, RotateCcw, Send, ShieldCheck, Users, X } from 'lucide-react'
 import { Skeleton } from '@/components/ui/Loader'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -46,6 +47,14 @@ const CARDS: {
     iconBg: 'bg-hitam text-emas',
     defaultTitle: 'Pengumuman Hasil Seleksi Akhir',
   },
+  {
+    value: 'ANGGOTA',
+    desc: 'Seluruh anggota berstatus AKTIF dari database anggota, lengkap dengan nomor registrasi dan divisi.',
+    icon: ShieldCheck,
+    accent: 'from-emerald-500 to-emerald-300',
+    iconBg: 'bg-emerald-50 text-emerald-700',
+    defaultTitle: 'Daftar Anggota Aktif LEMDIKLAT POLRI',
+  },
 ]
 
 export function PengumumanAdminPage() {
@@ -56,6 +65,7 @@ export function PengumumanAdminPage() {
     PHASE_1: CARDS[0].defaultTitle,
     PHASE_2: CARDS[1].defaultTitle,
     HASIL_AKHIR: CARDS[2].defaultTitle,
+    ANGGOTA: CARDS[3].defaultTitle,
   })
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<AnnouncementType | null>(null)
@@ -123,6 +133,7 @@ export function PengumumanAdminPage() {
 
   return (
     <div className="space-y-8">
+      <ChannelSelect />
       {/* Header */}
       <div className="relative overflow-hidden rounded-2xl bg-hitam p-7 text-white">
         <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-merah/30 blur-3xl" />
