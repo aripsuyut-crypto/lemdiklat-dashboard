@@ -1,3 +1,4 @@
+import { JadwalPhase1 } from '@/components/ui/JadwalPhase1'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { supabase } from '@/lib/supabase'
@@ -73,6 +74,7 @@ export function ApplicantsPage({ admin = false }: { admin?: boolean }) {
   }
   return (
     <Page title={admin ? 'Seleksi Administrasi' : 'Data Pendaftar'} error={error}>
+      {admin && <JadwalPhase1 />}
       <input className={field} placeholder="Cari nama / no. registrasi" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((r) => (
         <div key={r.id} className={card}>

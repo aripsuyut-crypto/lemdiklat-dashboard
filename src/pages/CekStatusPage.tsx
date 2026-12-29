@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Logo } from '@/components/brand/Logo'
 import { supabase } from '@/lib/supabase'
 
-interface Data { nama: string; status: string; jadwal: { waktu: string; media: string } | null }
+interface Data { nama: string; status: string; jadwal: { waktu: string; media: string } | null; disetujui: boolean; mulai: string | null; selesai: string | null }
 
 const PESAN: Record<string, string> = {
   'MENUNGGU ADMINISTRASI': 'Pendaftaran diterima. Silakan kerjakan tes PHASE 1.',
@@ -16,6 +16,8 @@ const PESAN: Record<string, string> = {
   DITERIMA: 'Selamat, Anda LULUS PHASE 2 dan DITERIMA.',
   'TIDAK DITERIMA': 'Mohon maaf, Anda belum diterima.',
 }
+
+const wib = (v: string) => `${new Date(v).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB`
 
 export function CekStatusPage() {
   const [reg, setReg] = useState(() => sessionStorage.getItem('peserta_reg') ?? '')
@@ -75,10 +77,21 @@ export function CekStatusPage() {
         <>
           <section className="rounded-xl border border-neutral-200 p-5">
             <h2 className="font-display font-bold">PHASE 1 · Tes Tertulis</h2>
-            {data.status === 'MENUNGGU ADMINISTRASI' ? (
-              <Link to="/tes/phase-1" className="btn-primary mt-3 w-full">Kerjakan Tes PHASE 1</Link>
-            ) : (
+            {data.status !== 'MENUNGGU ADMINISTRASI' ? (
               <p className="mt-2 text-sm text-neutral-600">Tes sudah dikirim atau sudah ditutup.</p>
+            ) : !data.disetujui ? (
+              <p className="mt-2 text-sm text-neutral-600">⏳ Menunggu persetujuan administrasi.</p>
+            ) : !data.mulai ? (
+              <p className="mt-2 text-sm text-neutral-600">✅ Disetujui. Menunggu jadwal PHASE 1 dari panitia.</p>
+            ) : Date.now() < Date.parse(data.mulai) ? (
+              <p className="mt-2 text-sm text-neutral-600">✅ Disetujui. Tes dibuka {wib(data.mulai)}.</p>
+            ) : data.selesai && Date.now() > Date.parse(data.selesai) ? (
+              <p className="mt-2 text-sm text-neutral-600">Tes PHASE 1 sudah ditutup.</p>
+            ) : (
+              <>
+                {data.selesai && <p className="mt-2 text-sm">Ditutup {wib(data.selesai)}</p>}
+                <Link to="/tes/phase-1" className="btn-primary mt-3 w-full">Kerjakan Tes PHASE 1</Link>
+              </>
             )}
           </section>
           <section className="rounded-xl border border-neutral-200 p-5">
