@@ -63,7 +63,7 @@ export function LoginPage() {
         <div className="relative space-y-6">
           <div className="h-px w-24 bg-emas" />
           <h1 className="font-display text-4xl font-extrabold leading-tight">
-            LEMDIKLAT POLRI
+            Lemdiklat ISF
             <br />
             <span className="text-emas">MANAGEMENT SYSTEM</span>
           </h1>

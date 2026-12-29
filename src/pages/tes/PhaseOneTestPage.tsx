@@ -52,8 +52,8 @@ function LoginStep({
 }: {
   onAuthenticated: (reg: string, code: string, form: Phase1Form) => void
 }) {
-  const [reg, setReg] = useState('')
-  const [code, setCode] = useState('')
+  const [reg, setReg] = useState(() => sessionStorage.getItem('peserta_reg') ?? '')
+  const [code, setCode] = useState(() => sessionStorage.getItem('peserta_code') ?? '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

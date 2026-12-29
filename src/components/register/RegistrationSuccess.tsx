@@ -49,8 +49,15 @@ export function RegistrationSuccess({
         </p>
       </div>
 
-      <Link to="/tes/phase-1" target="_blank" className="btn-primary mt-8 w-full">
-        Kerjakan Tes PHASE 1
+      <Link
+        to="/cek-status"
+        onClick={() => {
+          sessionStorage.setItem('peserta_reg', registrationNumber)
+          sessionStorage.setItem('peserta_code', accessCode)
+        }}
+        className="btn-primary mt-8 w-full"
+      >
+        Masuk Dashboard Peserta
       </Link>
 
       <button type="button" onClick={onReset} className="btn-outline mt-3 w-full">

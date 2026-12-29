@@ -76,8 +76,8 @@ export function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white/90 px-6 py-3 backdrop-blur md:px-12">
-        <Logo className="h-12 max-w-[160px]" />
+      <header className="flex items-center justify-between border-b border-neutral-200 bg-white/90 px-6 py-3 backdrop-blur md:px-12">
+        <Logo className="!h-12 !w-auto max-w-[160px]" />
         <div className="flex gap-2">
           <Link to="/cek-status" className="btn-outline py-2 text-xs sm:text-sm">
             Cek Status

@@ -22,7 +22,7 @@ export function AppLayout() {
         <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white/90 px-4 py-4 backdrop-blur md:px-8">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-merah">
-              LEMDIKLAT POLRI
+              LEMDIKLAT ISF
             </p>
             <h1 className="truncate font-display text-xl font-bold text-hitam">
               {current?.label ?? 'Panitia'}

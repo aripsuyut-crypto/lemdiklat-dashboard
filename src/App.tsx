@@ -13,10 +13,12 @@ import { AccountsPage, ActivityLogPage, ApplicantsPage, BatchesPage, Notificatio
 import { CekStatusPage } from '@/pages/CekStatusPage'
 import { MembersPage } from '@/pages/MembersPage'
 import { HasilSeleksiPage } from '@/pages/HasilSeleksiPage'
+import { PengumumanPage } from '@/pages/PengumumanPage'
+import { PengumumanAdminPage } from '@/pages/PengumumanAdminPage'
 import { navItems } from '@/config/navigation'
 
 // Modul yang sudah dibangun. Sisanya masih memakai halaman placeholder.
-const IMPLEMENTED = ['/dashboard', '/phase-1', '/phase-2', '/hasil-seleksi', '/anggota', '/dokumen', '/pendaftaran', '/seleksi-administrasi', '/gelombang', '/notifikasi', '/activity-log', '/pengaturan', '/profile', '/manajemen-akun']
+const IMPLEMENTED = ['/dashboard', '/phase-1', '/phase-2', '/hasil-seleksi', '/anggota', '/dokumen', '/pendaftaran', '/seleksi-administrasi', '/gelombang', '/notifikasi', '/activity-log', '/pengaturan', '/profile', '/manajemen-akun', '/pengumuman-admin']
 
 export default function App() {
   return (
@@ -24,6 +26,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/cek-status" element={<CekStatusPage />} />
+      <Route path="/pengumuman" element={<PengumumanPage />} />
       <Route path="/tes/phase-1" element={<PhaseOneTestPage />} />
 
       <Route
@@ -47,6 +50,7 @@ export default function App() {
         <Route path="/dokumen" element={<DocumentsPage />} />
         <Route path="/anggota" element={<MembersPage />} />
         <Route path="/hasil-seleksi" element={<HasilSeleksiPage />} />
+        <Route path="/pengumuman-admin" element={<PengumumanAdminPage />} />
         {navItems
           .filter((item) => !IMPLEMENTED.includes(item.path))
           .map((item) => (

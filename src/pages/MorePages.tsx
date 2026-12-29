@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { supabase } from '@/lib/supabase'
 import { formatDateTime, getCurrentUserId, setApplicantStatus } from '@/services/applicants'
 
@@ -54,14 +55,21 @@ const pick = (fields: string[][], v: Row) =>
 const PERSON = [['nama_roblox', 'Nama Roblox'], ['pangkat', 'Pangkat'], ['umur', 'Umur', 'number'], ['divisi', 'Divisi / Satuan Kerja']]
 
 export function ApplicantsPage({ admin = false }: { admin?: boolean }) {
+  const ask = useConfirm()
   const { rows, error, setError, run, load } = useRows('applicants', 'created_at')
   const [q, setQ] = useState('')
   const [edit, setEdit] = useState<Row | null>(null)
   const list = rows.filter((r) => (!admin || r.status === 'MENUNGGU ADMINISTRASI') && `${r.nama_roblox} ${r.registration_number}`.toLowerCase().includes(q.toLowerCase()))
   const reject = async (id: string) => {
-    const alasan = window.prompt('Alasan tidak lolos administrasi (minimal 5 karakter)')
-    if (!alasan) return
-    try { await setApplicantStatus(id, 'TIDAK DITERIMA', alasan); await load() } catch (e) { setError((e as Error).message) }
+    const res = await ask({
+      title: 'Tolak administrasi?',
+      message: 'Peserta tidak akan melanjutkan ke tes PHASE 1. Tulis alasannya untuk arsip.',
+      confirmText: 'Tolak peserta',
+      tone: 'danger',
+      requireReason: { label: 'Alasan tidak lolos administrasi', placeholder: 'Contoh: data tidak sesuai dengan ketentuan', minLength: 5 },
+    })
+    if (!res.ok) return
+    try { await setApplicantStatus(id, 'TIDAK DITERIMA', res.reason ?? ''); await load() } catch (e) { setError((e as Error).message) }
   }
   return (
     <Page title={admin ? 'Seleksi Administrasi' : 'Data Pendaftar'} error={error}>
@@ -88,6 +96,7 @@ const BATCH = [['name', 'Nama gelombang'], ['description', 'Deskripsi'], ['opens
 const toLocal = (v: string | null) => (v ? new Date(new Date(v).getTime() - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
 
 export function BatchesPage() {
+  const ask = useConfirm()
   const { rows, error, run } = useRows('recruitment_batches', 'created_at')
   const [form, setForm] = useState<Row>({})
   const update = (id: string, v: Row) => run(supabase.from('recruitment_batches').update(v).eq('id', id))
@@ -110,7 +119,15 @@ export function BatchesPage() {
           <b>{b.name}</b> · {b.archived_at ? 'Diarsipkan' : b.is_active ? 'Aktif' : 'Nonaktif'}
           <button type="button" className="ml-3 underline" onClick={() => setForm({ ...b, opens_at: toLocal(b.opens_at), closes_at: toLocal(b.closes_at) })}>Ubah</button>
           {!b.archived_at && <button type="button" className="ml-3 underline" onClick={() => toggle(b)}>{b.is_active ? 'Tutup pendaftaran' : 'Buka pendaftaran'}</button>}
-          <button type="button" className="ml-3 underline" onClick={() => window.confirm(`${b.archived_at ? 'Pulihkan' : 'Arsipkan'} ${b.name}?`) && update(b.id, b.archived_at ? { archived_at: null } : { archived_at: new Date().toISOString(), is_active: false })}>{b.archived_at ? 'Pulihkan' : 'Arsipkan'}</button>
+          <button type="button" className="ml-3 underline" onClick={async () => {
+            const { ok } = await ask({
+              title: b.archived_at ? 'Pulihkan gelombang?' : 'Arsipkan gelombang?',
+              message: b.archived_at ? `"${b.name}" akan tampil kembali di daftar aktif.` : `"${b.name}" akan diarsipkan dan pendaftarannya ditutup.`,
+              confirmText: b.archived_at ? 'Pulihkan' : 'Arsipkan',
+              tone: b.archived_at ? 'default' : 'danger',
+            })
+            if (ok) update(b.id, b.archived_at ? { archived_at: null } : { archived_at: new Date().toISOString(), is_active: false })
+          }}>{b.archived_at ? 'Pulihkan' : 'Arsipkan'}</button>
         </div>
       ))}
     </Page>
@@ -233,6 +250,7 @@ export function ProfilePage() {
 }
 
 export function AccountsPage() {
+  const ask = useConfirm()
   const { rows, error, setError, run } = useRows('profiles', 'email', true)
   const [uid, setUid] = useState('')
   const [info, setInfo] = useState('')
@@ -249,7 +267,15 @@ export function AccountsPage() {
       {rows.map((p) => (
         <div key={p.id} className={card}>
           <b>{p.full_name || p.email}</b> · {p.email} · {p.is_active ? 'Aktif' : 'Nonaktif'}
-          {p.id !== uid && <button type="button" className="ml-3 underline" onClick={() => window.confirm(`Ubah status akun ${p.email}?`) && run(supabase.from('profiles').update({ is_active: !p.is_active }).eq('id', p.id))}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>}
+          {p.id !== uid && <button type="button" className="ml-3 underline" onClick={async () => {
+            const { ok } = await ask({
+              title: p.is_active ? 'Nonaktifkan akun?' : 'Aktifkan akun?',
+              message: p.is_active ? `${p.email} tidak dapat login sampai diaktifkan kembali.` : `${p.email} dapat kembali login ke sistem.`,
+              confirmText: p.is_active ? 'Nonaktifkan' : 'Aktifkan',
+              tone: p.is_active ? 'danger' : 'default',
+            })
+            if (ok) run(supabase.from('profiles').update({ is_active: !p.is_active }).eq('id', p.id))
+          }}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>}
           <button type="button" className="ml-3 underline" onClick={() => reset(p.email)}>Reset password</button>
         </div>
       ))}
