@@ -296,7 +296,10 @@ export async function exportPhase2Excel(batchId: string | null) {
     fetchApplicants(),
     fetchPhase2Results(),
     fetchPhase2Questions(),
-    fetchBatches(),
+    supabase
+      .from('recruitment_batches')
+      .select('id, name, passing_phase1, passing_phase2')
+      .then((r) => (r.data ?? []) as { id: string; name: string; passing_phase1: number | null; passing_phase2: number | null }[]),
     passingDefault('default_passing_phase2', 70),
   ])
   const [{ data: ivRows, error: e1 }, { data: skorRows, error: e2 }] = await Promise.all([
