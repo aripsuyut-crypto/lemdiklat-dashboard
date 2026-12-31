@@ -1,4 +1,3 @@
-import { ChannelSelect } from '@/components/ui/ChannelSelect'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, Award, CheckCircle2, ClipboardList, Eye, EyeOff, Megaphone, RotateCcw, Send, ShieldCheck, Users, X } from 'lucide-react'
@@ -133,7 +132,6 @@ export function PengumumanAdminPage() {
 
   return (
     <div className="space-y-8">
-      <ChannelSelect />
       {/* Header */}
       <div className="relative overflow-hidden rounded-2xl bg-hitam p-7 text-white">
         <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-merah/30 blur-3xl" />
@@ -145,7 +143,7 @@ export function PengumumanAdminPage() {
             </div>
             <div>
               <h2 className="font-display text-2xl font-extrabold">Pengumuman</h2>
-              <p className="text-sm text-neutral-300">Terbitkan hasil seleksi ke halaman publik dan Discord.</p>
+              <p className="text-sm text-neutral-300">Terbitkan hasil seleksi ke halaman publik.</p>
             </div>
           </div>
           <div className="text-right">
@@ -350,7 +348,7 @@ export function PengumumanAdminPage() {
                   <div>
                     <p className="font-display text-lg font-bold">Terbitkan {ANNOUNCEMENT_LABEL[confirmCard.value]}?</p>
                     <p className="mt-1 text-sm text-neutral-500">
-                      Daftar peserta dikunci saat ini dan langsung tampil di halaman publik serta Discord.
+                      Daftar peserta dikunci saat ini dan langsung tampil di halaman publik.
                     </p>
                   </div>
                 </div>

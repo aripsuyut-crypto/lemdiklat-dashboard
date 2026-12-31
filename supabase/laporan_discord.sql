@@ -12,10 +12,13 @@ alter table public.members add constraint members_peran_check check (peran in ('
 --   update public.members set peran = 'INSTRUKTUR' where registration_number = 'LEMDIKLAT-2026-0002';
 
 -- 2. Kirim laporan ke Discord
+drop function if exists public.kirim_laporan_data(text, text, uuid);
+
 create or replace function public.kirim_laporan_data(
   p_peran    text,
   p_judul    text,
-  p_batch_id uuid default null
+  p_batch_id uuid default null,
+  p_channel  text default null
 )
 returns jsonb
 language plpgsql
@@ -194,24 +197,9 @@ begin
       || jsonb_build_object('thumbnail', jsonb_build_object('url', v_logo));
   end if;
 
-  if coalesce(v_url, '') <> '' then
-    v_body := jsonb_build_object('username', 'LEMDIKLAT POLRI', 'embeds', jsonb_build_array(v_embed));
-    if coalesce(v_logo, '') <> '' then
-      v_body := v_body || jsonb_build_object('avatar_url', v_logo);
-    end if;
-    begin
-      perform net.http_post(
-        url := v_url,
-        body := v_body,
-        headers := '{"Content-Type": "application/json"}'::jsonb,
-        timeout_milliseconds := 5000
-      );
-    exception when others then
-      raise warning 'Discord laporan gagal: %', sqlerrm;
-    end;
-  end if;
+  -- Kirim ke Discord lewat bot.
+  perform public.discord_post(p_channel, jsonb_build_object('embeds', jsonb_build_array(v_embed)));
 
-  -- Notifikasi di dalam sistem (jenis PENGUMUMAN agar tidak dikirim dua kali)
   insert into public.notifications (jenis, judul, pesan, tautan)
   values ('PENGUMUMAN', 'Laporan dikirim ke Discord',
           btrim(p_judul) || ' (' || v_label || ', ' || v_total || ' data).', '/anggota');
@@ -220,4 +208,4 @@ begin
 end;
 $$;
 
-grant execute on function public.kirim_laporan_data(text, text, uuid) to authenticated;
+grant execute on function public.kirim_laporan_data(text, text, uuid, text) to authenticated;

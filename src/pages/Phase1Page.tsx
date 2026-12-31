@@ -26,7 +26,7 @@ import {
   type Phase1Score,
 } from '@/services/phase1'
 
-const DEFAULT_PASSING = 60
+const DEFAULT_PASSING = 70
 const PAGE_SIZE = 10
 const STATUS_FILTERS = ['MENUNGGU PENILAIAN PHASE 1', 'LOLOS PHASE 1', 'TIDAK LOLOS PHASE 1']
 

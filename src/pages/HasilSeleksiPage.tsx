@@ -1,3 +1,4 @@
+import { ExportExcel } from '@/components/ui/ExportExcel'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchApplicants, fetchBatches, formatDateTime, type ApplicantRow, type BatchOption } from '@/services/applicants'
 import { fetchPhase1Results, type Phase1Result } from '@/services/phase1'
@@ -83,6 +84,7 @@ export function HasilSeleksiPage() {
 
   return (
     <div className="space-y-4">
+      <ExportExcel />
       <h1 className="font-display text-2xl font-bold">Hasil Seleksi</h1>
       <div className="flex flex-wrap gap-2">
         <input className={field} placeholder="Cari nama / no. registrasi" value={q} onChange={change(setQ)} />
