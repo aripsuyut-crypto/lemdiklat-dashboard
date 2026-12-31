@@ -446,3 +446,154 @@ export async function exportPhase2Excel(batchId: string | null) {
 
   await unduh(wb, `Hasil_PHASE_2_${tanggalFile()}.xlsx`)
 }
+
+/* ============================ EXCEL HASIL SELEKSI AKHIR ============================ */
+
+interface HasilRow extends ApplicantRow {
+  nilai1: number | null
+  nilai2: number | null
+  kategori: string | null
+  rekomendasi: string | null
+  keputusan: string | null
+  catatan_keputusan: string
+  diputuskan_pada: string | null
+}
+
+/** Gabungan data peserta, nilai PHASE 1 dan 2, rekomendasi, dan keputusan akhir. */
+async function ambilHasilSeleksi(): Promise<HasilRow[]> {
+  const [apps, p1, p2, ivs, decs] = await Promise.all([
+    fetchApplicants(),
+    supabase.from('phase1_results').select('applicant_id, nilai'),
+    supabase.from('phase2_results').select('applicant_id, nilai, kategori'),
+    supabase.from('interview_schedules').select('applicant_id, rekomendasi, status, dijadwalkan_pada').order('dijadwalkan_pada', { ascending: false }),
+    supabase.from('final_decisions').select('applicant_id, keputusan, catatan, diputuskan_pada').eq('is_current', true),
+  ])
+  for (const r of [p1, p2, ivs, decs]) {
+    if (r.error) throw new Error(r.error.message)
+  }
+
+  const p1Map = new Map<string, number>()
+  for (const r of (p1.data ?? []) as { applicant_id: string; nilai: number }[]) p1Map.set(r.applicant_id, Number(r.nilai))
+
+  const p2Map = new Map<string, { nilai: number; kategori: string }>()
+  for (const r of (p2.data ?? []) as { applicant_id: string; nilai: number; kategori: string }[]) {
+    p2Map.set(r.applicant_id, { nilai: Number(r.nilai), kategori: r.kategori })
+  }
+
+  const rekMap = new Map<string, string>()
+  for (const r of (ivs.data ?? []) as { applicant_id: string; rekomendasi: string | null; status: string }[]) {
+    if (r.status === 'SELESAI' && r.rekomendasi && !rekMap.has(r.applicant_id)) rekMap.set(r.applicant_id, r.rekomendasi)
+  }
+
+  const decMap = new Map<string, { keputusan: string; catatan: string; diputuskan_pada: string }>()
+  for (const r of (decs.data ?? []) as { applicant_id: string; keputusan: string; catatan: string; diputuskan_pada: string }[]) {
+    decMap.set(r.applicant_id, r)
+  }
+
+  return apps.map((a) => {
+    const d = decMap.get(a.id)
+    const q = p2Map.get(a.id)
+    return {
+      ...a,
+      nilai1: p1Map.get(a.id) ?? null,
+      nilai2: q?.nilai ?? null,
+      kategori: q?.kategori ?? null,
+      rekomendasi: rekMap.get(a.id) ?? null,
+      keputusan: d?.keputusan ?? null,
+      catatan_keputusan: d?.catatan ?? '',
+      diputuskan_pada: d?.diputuskan_pada ?? null,
+    }
+  })
+}
+
+export async function exportHasilSeleksiExcel(batchId: string | null) {
+  const [semua, gelombang, batasDefault] = await Promise.all([
+    ambilHasilSeleksi(),
+    supabase
+      .from('recruitment_batches')
+      .select('id, name, passing_phase1')
+      .then((r) => (r.data ?? []) as { id: string; name: string; passing_phase1: number | null }[]),
+    passingDefault('default_passing_phase1', 70),
+  ])
+
+  const namaGelombang = (id: string) => gelombang.find((g) => g.id === id)?.name ?? '-'
+  const batas = (id: string) => gelombang.find((g) => g.id === id)?.passing_phase1 ?? batasDefault
+
+  let rows = batchId ? semua.filter((r) => r.batch_id === batchId) : semua.slice()
+  rows.sort((a, b) => (b.nilai2 ?? -1) - (a.nilai2 ?? -1) || a.nama_roblox.localeCompare(b.nama_roblox))
+
+  const jumlah = (status: string) => rows.filter((r) => r.status === status).length
+  const diterima = jumlah('DITERIMA')
+  const tidakDiterima = jumlah('TIDAK DITERIMA')
+  const tidakLolosP1 = jumlah('TIDAK LOLOS PHASE 1')
+  const menunggu = rows.filter((r) => ['MENUNGGU WAWANCARA', 'SUDAH DIWAWANCARAI', 'MENUNGGU KEPUTUSAN'].includes(r.status)).length
+  const judulGelombang = batchId ? namaGelombang(batchId) : 'Semua gelombang'
+  const keterangan = `${judulGelombang}  ·  Dicetak ${tanggalCetak()}`
+
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'LEMDIKLAT POLRI'
+  wb.created = new Date()
+
+  // Tab pertama: daftar hasil seleksi
+  const ws = wb.addWorksheet('Hasil Seleksi', { views: [{ state: 'frozen', ySplit: 5, showGridLines: false }] })
+  const kolom = [
+    'No', 'No. Registrasi', 'Nama Roblox', 'Pangkat', 'Divisi / Satuan', 'Gelombang',
+    'Nilai PHASE 1', 'KKM PHASE 1', 'Nilai PHASE 2', 'Kategori PHASE 2', 'Rekomendasi Wawancara',
+    'Keputusan Akhir', 'Tanggal Keputusan', 'Catatan Keputusan',
+  ]
+  kop(ws, kolom.length, 'HASIL SELEKSI AKHIR', keterangan)
+  header(ws, kolom)
+  lebarKolom(ws, [6, 22, 22, 14, 24, 22, 13, 12, 13, 26, 26, 18, 20, 40])
+
+  rows.forEach((r, i) => {
+    const row = 6 + i
+    const keputusan = r.keputusan ?? (r.status === 'DITERIMA' || r.status === 'TIDAK DITERIMA' ? r.status : 'Belum diputuskan')
+    ws.getRow(row).values = [
+      i + 1,
+      r.registration_number,
+      r.nama_roblox,
+      r.pangkat,
+      r.divisi,
+      namaGelombang(r.batch_id),
+      r.nilai1 ?? null,
+      batas(r.batch_id),
+      r.nilai2 ?? null,
+      r.kategori ?? '-',
+      r.rekomendasi ?? '-',
+      keputusan,
+      r.diputuskan_pada ? waktu(r.diputuskan_pada) : '-',
+      r.catatan_keputusan || '-',
+    ]
+    barisData(ws, row, kolom.length, i)
+    ws.getCell(row, 7).numFmt = '0.00'
+    ws.getCell(row, 9).numFmt = '0.00'
+    const sel = ws.getCell(row, 12)
+    if (keputusan === 'DITERIMA') {
+      sel.fill = solid(WARNA.hijauMuda)
+      sel.font = { bold: true, size: 10, color: { argb: WARNA.hijauTeks } }
+    } else if (keputusan === 'TIDAK DITERIMA') {
+      sel.fill = solid(WARNA.merahMuda)
+      sel.font = { bold: true, size: 10, color: { argb: WARNA.merahTeks } }
+    } else {
+      sel.font = { size: 10, color: { argb: WARNA.abuTeks } }
+    }
+  })
+  if (rows.length) ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + rows.length, column: kolom.length } }
+  halamanCetak(ws)
+
+  // Tab kedua: ringkasan
+  const wsRingkas = wb.addWorksheet('Ringkasan', { views: [{ showGridLines: false }] })
+  kop(wsRingkas, 2, 'REKAP HASIL SELEKSI AKHIR', keterangan)
+  ringkasan(wsRingkas, [
+    ['Gelombang', judulGelombang],
+    ['Total peserta', rows.length],
+    ['Diterima', diterima],
+    ['Tidak diterima', tidakDiterima],
+    ['Menunggu keputusan / wawancara', menunggu],
+    ['Tidak lolos PHASE 1', tidakLolosP1],
+    ['Tingkat penerimaan', rows.length ? `${Math.round((diterima / rows.length) * 100)}%` : '-'],
+  ])
+  halamanCetak(wsRingkas)
+
+  await unduh(wb, `Hasil_Seleksi_${tanggalFile()}.xlsx`)
+}

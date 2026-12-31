@@ -1,3 +1,4 @@
+import { ResetTahap } from '@/components/ui/ResetTahap'
 import { useEffect, useMemo, useState } from 'react'
 import { Check, RotateCcw, Search, Ban } from 'lucide-react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -364,6 +365,7 @@ function Phase1Detail({
           </div>
         )}
       </div>
+      <ResetTahap applicantId={applicant.id} tahap="PHASE_1" onDone={onChanged} />
     </div>
   )
 }

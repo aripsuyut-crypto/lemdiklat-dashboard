@@ -2,25 +2,26 @@ import { useEffect, useState } from 'react'
 import { Download, FileSpreadsheet } from 'lucide-react'
 import { errorMessage } from '@/lib/errors'
 import { fetchBatches, type BatchOption } from '@/services/applicants'
-import { exportPhase1Excel, exportPhase2Excel } from '@/services/excelExport'
+import { exportHasilSeleksiExcel, exportPhase1Excel, exportPhase2Excel } from '@/services/excelExport'
 
 /** Tombol ekspor Excel untuk hasil PHASE 1 dan PHASE 2, bisa difilter per gelombang. */
 export function ExportExcel() {
   const [batches, setBatches] = useState<BatchOption[]>([])
   const [batch, setBatch] = useState('')
-  const [busy, setBusy] = useState<'p1' | 'p2' | null>(null)
+  const [busy, setBusy] = useState<'p1' | 'p2' | 'hs' | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => {
     fetchBatches().then(setBatches).catch(() => undefined)
   }, [])
 
-  async function run(kind: 'p1' | 'p2') {
+  async function run(kind: 'p1' | 'p2' | 'hs') {
     setBusy(kind)
     setMsg(null)
     try {
       if (kind === 'p1') await exportPhase1Excel(batch || null)
-      else await exportPhase2Excel(batch || null)
+      else if (kind === 'p2') await exportPhase2Excel(batch || null)
+      else await exportHasilSeleksiExcel(batch || null)
       setMsg({ ok: true, text: 'File Excel berhasil diunduh.' })
     } catch (err) {
       setMsg({ ok: false, text: errorMessage(err) })
@@ -54,6 +55,9 @@ export function ExportExcel() {
         </button>
         <button className="btn-outline py-2.5" disabled={busy !== null} onClick={() => run('p2')}>
           <Download size={16} /> {busy === 'p2' ? 'Menyiapkan...' : 'Excel Hasil PHASE 2'}
+        </button>
+        <button className="btn-outline py-2.5" disabled={busy !== null} onClick={() => run('hs')}>
+          <Download size={16} /> {busy === 'hs' ? 'Menyiapkan...' : 'Excel Hasil Seleksi Akhir'}
         </button>
       </div>
       {msg && (
